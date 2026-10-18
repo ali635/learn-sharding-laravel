@@ -1,0 +1,135 @@
+services:
+  shard_0:
+    image: mysql:8.4
+    container_name: learn_sharding_mysql_shard_0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_SHARD_ROOT_PASSWORD:-secret_root_password}
+      MYSQL_DATABASE: ${DB_SHARD_0_DATABASE:-shard_0_db}
+      MYSQL_USER: ${DB_SHARD_USERNAME:-shard_user}
+      MYSQL_PASSWORD: ${DB_SHARD_PASSWORD:-shard_secret_password}
+    ports:
+      - "${DB_SHARD_0_PORT_HOST:-3307}:3306"
+    volumes:
+      - shard_0_data:/var/lib/mysql
+    networks:
+      - sharding_network
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  shard_1:
+    image: mysql:8.4
+    container_name: learn_sharding_mysql_shard_1
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_SHARD_ROOT_PASSWORD:-secret_root_password}
+      MYSQL_DATABASE: ${DB_SHARD_1_DATABASE:-shard_1_db}
+      MYSQL_USER: ${DB_SHARD_USERNAME:-shard_user}
+      MYSQL_PASSWORD: ${DB_SHARD_PASSWORD:-shard_secret_password}
+    ports:
+      - "${DB_SHARD_1_PORT_HOST:-3308}:3306"
+    volumes:
+      - shard_1_data:/var/lib/mysql
+    networks:
+      - sharding_network
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  shard_2:
+    image: mysql:8.4
+    container_name: learn_sharding_mysql_shard_2
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_SHARD_ROOT_PASSWORD:-secret_root_password}
+      MYSQL_DATABASE: ${DB_SHARD_2_DATABASE:-shard_2_db}
+      MYSQL_USER: ${DB_SHARD_USERNAME:-shard_user}
+      MYSQL_PASSWORD: ${DB_SHARD_PASSWORD:-shard_secret_password}
+    ports:
+      - "${DB_SHARD_2_PORT_HOST:-3309}:3306"
+    volumes:
+      - shard_2_data:/var/lib/mysql
+    networks:
+      - sharding_network
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  shard_3:
+    image: mysql:8.4
+    container_name: learn_sharding_mysql_shard_3
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_SHARD_ROOT_PASSWORD:-secret_root_password}
+      MYSQL_DATABASE: ${DB_SHARD_3_DATABASE:-shard_3_db}
+      MYSQL_USER: ${DB_SHARD_USERNAME:-shard_user}
+      MYSQL_PASSWORD: ${DB_SHARD_PASSWORD:-shard_secret_password}
+    ports:
+      - "${DB_SHARD_3_PORT_HOST:-3310}:3306"
+    volumes:
+      - shard_3_data:/var/lib/mysql
+    networks:
+      - sharding_network
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: learn_sharding_laravel_app
+    restart: unless-stopped
+    depends_on:
+      shard_0:
+        condition: service_healthy
+      shard_1:
+        condition: service_healthy
+      shard_2:
+        condition: service_healthy
+      shard_3:
+        condition: service_healthy
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      DB_SHARD_0_HOST: shard_0
+      DB_SHARD_0_PORT: 3306
+      DB_SHARD_1_HOST: shard_1
+      DB_SHARD_1_PORT: 3306
+      DB_SHARD_2_HOST: shard_2
+      DB_SHARD_2_PORT: 3306
+      DB_SHARD_3_HOST: shard_3
+      DB_SHARD_3_PORT: 3306
+    ports:
+      - "${APP_PORT:-8001}:8000"
+    volumes:
+      - .:/var/www/html
+    networks:
+      - sharding_network
+
+volumes:
+  shard_0_data:
+    driver: local
+  shard_1_data:
+    driver: local
+  shard_2_data:
+    driver: local
+  shard_3_data:
+    driver: local
+
+networks:
+  sharding_network:
+    driver: bridge
